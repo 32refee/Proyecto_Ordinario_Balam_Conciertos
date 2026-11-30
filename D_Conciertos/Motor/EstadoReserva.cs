@@ -1,0 +1,18 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+
+namespace Ordinario.boletos
+{
+    public enum EstadoReserva
+    {
+        EnEspera,
+        Pendiente,
+        Confirmado,
+        Cancelada,
+        Vencida
+
+    }
+
+}
