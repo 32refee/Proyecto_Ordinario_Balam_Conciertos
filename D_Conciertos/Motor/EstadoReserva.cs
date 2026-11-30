@@ -15,4 +15,12 @@ namespace Ordinario.boletos
 
     }
 
+
+    public enum ZonaReserva
+    {
+        General,
+        Vip,
+        Plata
+    }
+
 }
