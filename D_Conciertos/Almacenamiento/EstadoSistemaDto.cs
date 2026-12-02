@@ -7,6 +7,7 @@ public class EstadoSistemaDto
     public int SiguienteIdReserva { get; set; } = 1;
     public int SiguienteFolio { get; set; } = 1;
     public List<ReservaDto> Reservas { get; set; } = new();
+    public Dictionary<string, List<int>> ColasEspera { get; set; } = new();
 }
 
 public class ReservaDto

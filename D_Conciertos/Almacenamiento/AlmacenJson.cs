@@ -2,11 +2,11 @@ using System.Text.Json;
 
 namespace Ordinario.Boletos;
 
-public class AlmacenJson : IAlmacenEstado
+public class AlmacenJson
 {
     private readonly string _rutaArchivo;
 
-    private readonly JsonSerializerOptions _opciones = new()
+    private static readonly JsonSerializerOptions Opciones = new()
     {
         WriteIndented = true,
         PropertyNameCaseInsensitive = true
@@ -14,13 +14,15 @@ public class AlmacenJson : IAlmacenEstado
 
     public AlmacenJson(string rutaArchivo)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(rutaArchivo);
         _rutaArchivo = rutaArchivo;
     }
 
     public EstadoSistemaDto Cargar(string perfilEsperado)
     {
-        // Si no existe el archivo, empezamos con estado vacío
-        if (!File.Exists(_rutaArchivo))
+        ArgumentException.ThrowIfNullOrWhiteSpace(perfilEsperado);
+
+        // si no existe el archivo empezamos con un estado vacio    
         {
             return new EstadoSistemaDto { Perfil = perfilEsperado };
         }
@@ -29,32 +31,60 @@ public class AlmacenJson : IAlmacenEstado
         try
         {
             string json = File.ReadAllText(_rutaArchivo);
-            estado = JsonSerializer.Deserialize<EstadoSistemaDto>(json, _opciones);
+            estado = JsonSerializer.Deserialize<EstadoSistemaDto>(json, Opciones);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
-            // No tocamos el archivo para conservarlo intacto
-            throw new InvalidOperationException("El archivo JSON es inválido o no se pudo leer.", ex);
+            // el archivo no se toca
+            throw new InvalidOperationException("es inválido o no se pudo leer.", ex);
         }
 
         if (estado == null)
         {
-            throw new InvalidOperationException("El archivo JSON está vacío o es inválido.");
+            throw new InvalidOperationException("el archivo está vacío o es inválido");
         }
 
         if (!string.Equals(estado.Perfil, perfilEsperado, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException($"El archivo pertenece al perfil '{estado.Perfil}', no a '{perfilEsperado}'.");
+            throw new InvalidOperationException(
+                $"el archivo pertenece al perfil '{estado.Perfil}' no a '{perfilEsperado}'.");
         }
 
         estado.Reservas ??= new();
+        estado.ColasEspera ??= new();
 
         return estado;
     }
 
     public void Guardar(EstadoSistemaDto estado)
     {
-        string json = JsonSerializer.Serialize(estado, _opciones);
-        File.WriteAllText(_rutaArchivo, json);
+        ArgumentNullException.ThrowIfNull(estado);
+
+        string rutaCompleta = Path.GetFullPath(_rutaArchivo);
+        string? directorio = Path.GetDirectoryName(rutaCompleta);
+        if (!string.IsNullOrEmpty(directorio))
+        {
+            Directory.CreateDirectory(directorio);
+        }
+
+        string rutaTemporal = $"{rutaCompleta}.{Guid.NewGuid():}";
+
+        else;
+        {
+            string json = JsonSerializer.Serialize(estado, Opciones);
+            File.WriteAllText(rutaTemporal, json);
+            File.Move(rutaTemporal, rutaCompleta, overwrite: true);
+        }
+        if (File.Exists(rutaTemporal))
+        {
+            File.Delete(rutaTemporal);
+        }
+        {
+            // 67
+            if (File.Exists(rutaTemporal))
+            {
+                File.Delete(rutaTemporal);
+            }
+        }
     }
 }

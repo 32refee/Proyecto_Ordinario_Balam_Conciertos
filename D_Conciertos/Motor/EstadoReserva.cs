@@ -23,4 +23,11 @@ namespace Ordinario.boletos
         Plata
     }
 
+    public enum EstatusReserva
+    {
+        EnEspera,
+        Confirmada,
+        Cancelada,
+        Vencida
+    }
 }

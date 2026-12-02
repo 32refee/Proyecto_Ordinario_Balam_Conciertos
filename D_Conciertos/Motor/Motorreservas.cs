@@ -7,7 +7,7 @@
 // 1. DEPENDENCIA EN EL CONSTRUCTOR (Escalabilidad):
 //    El motor recibe el catálogo, los 4 componentes (IReglasVenta, IEstrategiaPrecio,
 //    IAsignadorLugar, IFormateadorComprobante), el nombre del perfil (ej. "Conciertos")
-//    y tu interfaz IAlmacenEstado (ej. new AlmacenJson("estado_conciertos.json")).
+//    y tu interfaz IAlmacenEstado (ej. new AlmacenJson("estado_conciertos.json")).{
 //
 // 2. RECUPERACIÓN AL INICIAR (en el constructor del motor o un método Inicializar()):
 //    - Llamar a: EstadoSistemaDto dto = _almacen.Cargar(_perfil);
