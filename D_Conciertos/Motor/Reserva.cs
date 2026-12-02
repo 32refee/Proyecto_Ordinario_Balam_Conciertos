@@ -1,15 +1,17 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-
 namespace Ordinario.Boletos
 {
     public class Reserva
     {
-        public int Id {get;}
-        public solicitudVenta Solicitud {get;}
+        public int Id { get; }
+        public SolicitudVenta Solicitud { get; }
 
+        public Reserva(int id, SolicitudVenta solicitud)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id);
+            ArgumentNullException.ThrowIfNull(solicitud);
 
+            Id = id;
+            Solicitud = solicitud;
+        }
     }
 }

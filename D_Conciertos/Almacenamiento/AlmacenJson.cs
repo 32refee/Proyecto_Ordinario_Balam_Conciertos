@@ -22,7 +22,8 @@ public class AlmacenJson
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(perfilEsperado);
 
-        // si no existe el archivo empezamos con un estado vacio    
+        // Si no existe el archivo empezamos con un estado vacío.
+        if (!File.Exists(_rutaArchivo))
         {
             return new EstadoSistemaDto { Perfil = perfilEsperado };
         }
@@ -67,20 +68,15 @@ public class AlmacenJson
             Directory.CreateDirectory(directorio);
         }
 
-        string rutaTemporal = $"{rutaCompleta}.{Guid.NewGuid():}";
-
-        else;
+        string rutaTemporal = $"{rutaCompleta}.{Guid.NewGuid():N}.tmp";
+        try
         {
             string json = JsonSerializer.Serialize(estado, Opciones);
             File.WriteAllText(rutaTemporal, json);
             File.Move(rutaTemporal, rutaCompleta, overwrite: true);
         }
-        if (File.Exists(rutaTemporal))
+        finally
         {
-            File.Delete(rutaTemporal);
-        }
-        {
-            // 67
             if (File.Exists(rutaTemporal))
             {
                 File.Delete(rutaTemporal);
