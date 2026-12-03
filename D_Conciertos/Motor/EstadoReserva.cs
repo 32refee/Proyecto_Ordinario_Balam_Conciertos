@@ -9,7 +9,7 @@ namespace Ordinario.Boletos
     {
         EnEspera,
         Pendiente,
-        Confirmado,
+        Confirmada,
         Cancelada,
         Vencida
 

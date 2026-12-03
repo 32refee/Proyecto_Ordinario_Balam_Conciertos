@@ -10,7 +10,7 @@ namespace Ordinario.Boletos
         public SolicitudVenta Solicitud {get;}
 
         public EstadoReserva Estado {get; private set;}
-        public List<Lugar> Lugares {get; private set;}
+        public IReadOnlyList<Lugar> Lugares {get; private set;}
         public decimal Importe {get; private set;}
         public int? VencimientoMinuto {get; private set;}
         public Venta? venta {get; private set;}
@@ -30,7 +30,7 @@ namespace Ordinario.Boletos
         
         
         
-        public void Apartar( List<Lugar> Lugares, decimal Importe, int Vencimiento)
+        public void Apartar( IReadOnlyList<Lugar> Lugares, decimal Importe, int Vencimiento)
         {
             if (Estado != EstadoReserva.EnEspera)
             {
@@ -63,7 +63,7 @@ namespace Ordinario.Boletos
             this.venta?.Cancelar();
         }   
 
-        
+
         public void Vencer()
         {
             if (Estado != EstadoReserva.Pendiente)

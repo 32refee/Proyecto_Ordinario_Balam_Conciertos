@@ -1,38 +1,112 @@
-// =================================================================================
-// GUÍA DE INTEGRACIÓN PARA GUARDADO Y RECUPERACIÓN EN EL MOTOR (MotorReservas)
-// =================================================================================
-// Este archivo está vacío para que implementen el motor común.
-// Así es como se conecta tu parte (JSON + Guardado y Recuperación) con el Motor:
-//
-// 1. DEPENDENCIA EN EL CONSTRUCTOR (Escalabilidad):
-//    El motor recibe el catálogo, los 4 componentes (IReglasVenta, IEstrategiaPrecio,
-//    IAsignadorLugar, IFormateadorComprobante), el nombre del perfil (ej. "Conciertos")
-//    y tu interfaz IAlmacenEstado (ej. new AlmacenJson("estado_conciertos.json")).{
-//
-// 2. RECUPERACIÓN AL INICIAR (en el constructor del motor o un método Inicializar()):
-//    - Llamar a: EstadoSistemaDto dto = _almacen.Cargar(_perfil);
-//      (Si el JSON es inválido o de otro perfil, Program.cs captura la excepción,
-//       muestra el error al usuario y NO borra ni pisa el archivo).
-//    - Restaurar:
-//      a) _minutoActual = dto.MinutoActual;
-//      b) _siguienteIdReserva = dto.SiguienteIdReserva;
-//      c) _siguienteFolio = dto.SiguienteFolio;
-//      d) Reconstruir Dictionary<int, Reserva> (por Id) y Dictionary<int, Venta> (por Folio,
-//         para reservas Confirmada o Cancelada que ya tenían Folio).
-//      e) Reconstruir las colas Queue<int> por (IdSesion, Zona) respetando el orden
-//         de dto.ColasEspera (o el orden de llegada / Id de las reservas en EnEspera).
-//      f) Marcar como ocupados los lugares de las reservas en estado Pendiente y Confirmada
-//         (usando los CodigosLugares guardados y buscándolos en Sesion.Lugares).
-//
-// 3. GUARDADO TRAS CADA CAMBIO DE ESTADO (método privado ExportarYGuardar()):
-//    - Crear un EstadoSistemaDto con el estado actual en memoria (Perfil, MinutoActual,
-//      SiguienteIdReserva, SiguienteFolio, todas las Reservas convertidas a ReservaDto,
-//      y las Queue<int> convertidas a Dictionary<string, List<int>>).
-//    - Llamar a: _almacen.Guardar(dto);
-//    - Invocar ExportarYGuardar() ÚNICAMENTE cuando la operación fue exitosa y cambió el estado:
-//      * SolicitarReserva (si quedó Pendiente o EnEspera)
-//      * ConfirmarReserva (si pasó a Confirmada y recibió Folio)
-//      * CancelarReserva (si pasó a Cancelada, incluyendo si promovió colas)
-//      * AvanzarReloj (si avanzó minutos, venció reservas o promovió colas)
-//    - Si una operación es RECHAZADA, NO llamar a ExportarYGuardar().
-// =================================================================================
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+
+namespace Ordinario.Boletos
+{
+    public class Motor
+    {
+        private List<Sesion> sesiones {get;}
+        private IReglasVenta _reglas {get;}
+        private IEstrategiaPrecio _estrategia {get;}
+        private IAsignadorLugar _asignador {get;}
+        private IFormateadorComprobante _formateador {get;}
+        private Dictionary<int, Reserva> reservas {get;}
+        private Dictionary<int, Venta> ventas {get;}
+        private int _siguienteId {get; set;}
+        private int _reloj {get; set;}
+        private int _siguienteFolio {get; set;}
+        private Dictionary<string, Queue<Reserva>> _colas {get;}
+
+        public Motor(IReglasVenta reglas, IEstrategiaPrecio estrategia, IAsignadorLugar asignador, IFormateadorComprobante formateador, List<Sesion> sesiones)
+        {
+            this._reglas = reglas;
+            this._estrategia = estrategia;
+            this._asignador = asignador;
+            this._formateador = formateador;
+            this.sesiones = new List<Sesion>(sesiones);
+            this.reservas = new Dictionary<int, Reserva>();
+            this.ventas = new Dictionary<int, Venta>();
+            this._siguienteId = 1;
+            this._reloj = 0;
+            this._siguienteFolio = 1;
+            this._colas = new Dictionary<string, Queue<Reserva>>();
+        }
+
+        private string Normalizar(string texto)
+        {
+           return texto.Trim().ToUpperInvariant();
+        }
+
+        private bool TextosIguales(string texto, string texto2)
+        {
+            if (Normalizar(texto) == Normalizar(texto2))
+            {
+                return true;
+            }
+            return false;
+        }
+
+        private string LlaveCola(string zona, string sesionId)
+        {
+            string nuevazona = Normalizar(zona);
+            string nuevoid = Normalizar(sesionId);
+
+            return $"{nuevazona} | {nuevoid}";
+        }
+
+
+        private Sesion? BuscarSesion(string id)
+        {
+            foreach (var sesion in sesiones)
+            {
+                
+                if (TextosIguales(sesion.Id, id))
+                {
+                    return sesion;
+                }
+            }
+            return null;
+        
+        }
+
+        private Lugar LugaresLibres (Sesion sesion, string zona)
+        {
+            var lugaresOcupados = new HashSet<String>(StringComparer.OrdinalIgnoreCase);
+
+            
+            foreach (var reserva in reservas.Values)
+            {
+            
+                if (TextosIguales(reserva.Solicitud.IdSesion, sesion.Id) && (reserva.Estado == EstadoReserva.Confirmada || reserva.Estado == EstadoReserva.Pendiente))
+                {
+                    foreach ( var lugar in reserva.Lugares)
+                    {
+                        lugaresOcupados.Add(lugar.Codigo);
+                    }                
+                }
+            }
+
+            var lugaresLibres = new List<Lugar>();
+
+            foreach (var lugar in sesion.Lugares)
+            {
+            
+
+                if (TextosIguales(lugar.Zona, zona) && !lugaresOcupados.Contains(lugar.Codigo))
+                {
+                    lugaresLibres.Add(lugar);
+                }
+            }
+
+            return lugaresLibres;
+        }
+
+    
+
+    }
+
+
+
+}
