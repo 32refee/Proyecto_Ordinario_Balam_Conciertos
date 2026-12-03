@@ -161,7 +161,8 @@ public class Menu
 
     private static string? PedirZona(Sesion sesion)
     {
-        string? zona = Catalogo.BuscarZona(sesion, Pedir("Zona (General / VIP): "));
+        string zonasDisponibles = string.Join(" / ", sesion.Lugares.Select(l => l.Zona).Distinct());
+        string? zona = Catalogo.BuscarZona(sesion, Pedir($"Zona ({zonasDisponibles}): "));
         if (zona == null) Console.WriteLine("Zona no encontrada.");
         return zona;
     }

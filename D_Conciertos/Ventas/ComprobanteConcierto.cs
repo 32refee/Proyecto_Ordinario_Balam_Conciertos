@@ -13,7 +13,7 @@ public class ComprobanteConcierto : IFormateadorComprobante
         sb.AppendLine($"Cliente: {venta.Cliente}");
         sb.AppendLine($"Concierto: {venta.Sesion.Titulo}");
         sb.AppendLine($"Recinto: {venta.Sesion.Recinto}");
-        sb.AppendLine($"Horario: {venta.Sesion.Horario}");
+        sb.AppendLine($"Horario: {venta.Sesion.Horario:dd/MM/yyyy HH:mm}");
         sb.AppendLine($"Zona: {venta.Zona}");
         sb.AppendLine($"Accesos a la zona: {venta.Lugares.Count}");
         sb.Append($"Total: ${venta.Total:0.##} MXN");
