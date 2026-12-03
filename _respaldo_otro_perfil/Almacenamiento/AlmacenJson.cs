@@ -8,7 +8,7 @@ public class AlmacenJson
 
     private static readonly JsonSerializerOptions Opciones = new()
     {
-        WriteIndented = true,
+        WriteIndented = true,// espacios vacios
         PropertyNameCaseInsensitive = true
     };
 
