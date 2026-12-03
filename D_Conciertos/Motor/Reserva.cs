@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+
 namespace Ordinario.Boletos
 {
     public class Reserva
@@ -14,7 +15,6 @@ namespace Ordinario.Boletos
         public decimal Importe {get; private set;}
         public int? VencimientoMinuto {get; private set;}
         public Venta? venta {get; private set;}
-        
 
         public Reserva(int id, SolicitudVenta solicitud)
         {
@@ -26,43 +26,38 @@ namespace Ordinario.Boletos
             VencimientoMinuto = null;
             venta = null;
         }
-        
-        
-        
-        
-        public void Apartar( IReadOnlyList<Lugar> Lugares, decimal Importe, int Vencimiento)
+
+        public void Apartar(IReadOnlyList<Lugar> lugares, decimal importe, int vencimiento)
         {
             if (Estado != EstadoReserva.EnEspera)
             {
                 throw new InvalidOperationException("La reserva no se encuentra en espera");
             }
             Estado = EstadoReserva.Pendiente;
-            this.Lugares = Lugares;
-            this.Importe = Importe;
-            this.VencimientoMinuto = Vencimiento;
+            this.Lugares = lugares.ToList(); // copia, para que nadie la modifique desde fuera
+            this.Importe = importe;
+            this.VencimientoMinuto = vencimiento;
         }
 
         public void Confirmar(Venta venta)
-
         {
             if (Estado != EstadoReserva.Pendiente)
             {
                 throw new InvalidOperationException("La reserva no se encuentra pendiente");
             }
-            Estado = EstadoReserva.Confirmado;
+            Estado = EstadoReserva.Confirmada;
             this.venta = venta;
-        }     
+        }
 
         public void Cancelar()
         {
             if (Estado == EstadoReserva.Cancelada || Estado == EstadoReserva.Vencida)
             {
-                throw new InvalidOperationException("La reserva ya se efectuo o fue cancelada");
+                throw new InvalidOperationException("La reserva ya está cancelada o vencida");
             }
             Estado = EstadoReserva.Cancelada;
             this.venta?.Cancelar();
-        }   
-
+        }
 
         public void Vencer()
         {
@@ -71,9 +66,6 @@ namespace Ordinario.Boletos
                 throw new InvalidOperationException("La reserva no se encuentra pendiente");
             }
             Estado = EstadoReserva.Vencida;
-            
         }
-
-
     }
 }
