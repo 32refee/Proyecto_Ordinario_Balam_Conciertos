@@ -15,7 +15,7 @@ public class Menu
         while (!salir)
         {
             Console.WriteLine();
-            Console.WriteLine("=== BOLETOS DE CONCIERTOS ===");
+            Console.WriteLine("=== BOLETOS  ===");
             Console.WriteLine("1. Ver sesiones");
             Console.WriteLine("2. Consultar disponibilidad");
             Console.WriteLine("3. Vender boletos");
