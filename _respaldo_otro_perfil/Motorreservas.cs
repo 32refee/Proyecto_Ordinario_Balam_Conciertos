@@ -113,6 +113,8 @@ namespace Ordinario.Boletos
             return lugaresLibres;
         }
 
+        //=================================================================================================================================================
+
         // ---------- Colas de espera ----------
 
         // Devuelve la cola de esa sesión y zona; la crea si todavía no existe.
