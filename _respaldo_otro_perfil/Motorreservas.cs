@@ -10,18 +10,25 @@ namespace Ordinario.Boletos
         // Duración del apartado en minutos simulados. Si piden otro plazo, se cambia solo aquí.
         private const int MinutosApartado = 10;
 
+
+        // variables del motor
         private List<Sesion> sesiones {get;}
         private IReglasVenta _reglas {get;}
         private IEstrategiaPrecio _estrategia {get;}
         private IAsignadorLugar _asignador {get;}
         private IFormateadorComprobante _formateador {get;}
         private Dictionary<int, Reserva> reservas {get;}
+        // usamoa diccionarios en esta para poder juntar las reservas y ventas con sus ids
         private Dictionary<int, Venta> ventas {get;}
         private int _siguienteId {get; set;}
         private int _reloj {get; set;}
         private int _siguienteFolio {get; set;}
         private Dictionary<string, Queue<Reserva>> _colas {get;}
+        // se usan diccionarios para poder tener colas de espera por zona y sesion
+        // asis epueden separar por general, vip etc
 
+
+        // constructor del motor, se le pasan las reglas y las estrategias, tambien las sesiones a manejar
         public Motor(IReglasVenta reglas, IEstrategiaPrecio estrategia, IAsignadorLugar asignador, IFormateadorComprobante formateador, List<Sesion> sesiones)
         {
             this._reglas = reglas;
@@ -42,18 +49,26 @@ namespace Ordinario.Boletos
         public int Reloj => _reloj;
         public IReadOnlyList<Sesion> Sesiones => sesiones;
 
+        // en estas dos se usa el => para que Reloj apunte a la variable privada _reloj 
+        // y se pueda modificar solo internamente
+
         // ---------- Ayudantes de texto ----------
 
+        // este metodo haceel texto en mayusculas y el trim le quita los espacios, asi es solo texto
         private string Normalizar(string texto)
         {
            return texto.Trim().ToUpperInvariant();
         }
 
+
+        // compara dos textos normalizados, devuelve true si son iguales
         private bool TextosIguales(string texto, string texto2)
         {
             return Normalizar(texto) == Normalizar(texto2);
         }
 
+        // esto toma la zona y la sesion y devuelve una llave unica para esa combinacion
+        // ejemplo: "VIP | CON-01" 
         private string LlaveCola(string zona, string sesionId)
         {
             string nuevazona = Normalizar(zona);
@@ -64,6 +79,7 @@ namespace Ordinario.Boletos
 
         // ---------- Ayudantes de búsqueda ----------
 
+        // busca la sesion por id con el metodo TextosIguales, devuelve null si no la encuentra, no tiene mensaje porque no siempre debe existir
         private Sesion? BuscarSesion(string id)
         {
             foreach (var sesion in sesiones)
@@ -76,6 +92,8 @@ namespace Ordinario.Boletos
             return null;
         }
 
+        // lo mismo que el anterior pero para reservas
+        // este si lanza error si no la encuentra, porque se supone que ya existe
         private Reserva BuscarReserva(int id)
         {
             if (!reservas.TryGetValue(id, out Reserva? reserva))
@@ -88,25 +106,31 @@ namespace Ordinario.Boletos
         private IReadOnlyList<Lugar> LugaresLibres (Sesion sesion, string zona)
         {
             var lugaresOcupados = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            // crea un hashset (ocupamos los indices para que la busqueda sea casi instantanea) de los lugares ocupados
 
             foreach (var reserva in reservas.Values)
             {
                 if (TextosIguales(reserva.Solicitud.IdSesion, sesion.Id) && (reserva.Estado == EstadoReserva.Confirmada || reserva.Estado == EstadoReserva.Pendiente))
+                // aqui, si la reserva es de la sesion que estamos buscando y esta confirmada o pendiente, se agregan los lugares ocupados a la lista
                 {
                     foreach ( var lugar in reserva.Lugares)
                     {
                         lugaresOcupados.Add(lugar.Codigo);
+                        // se agrega el lugar si esta ocupado
                     }
                 }
             }
 
             var lugaresLibres = new List<Lugar>();
+            // hacemos una lista de lugares libres
+            // no ocupamos hash porque ocupamos registrarlo en el orden que se registraron en la sesion, para que no se colisionen
 
             foreach (var lugar in sesion.Lugares)
             {
                 if (TextosIguales(lugar.Zona, zona) && !lugaresOcupados.Contains(lugar.Codigo))
                 {
                     lugaresLibres.Add(lugar);
+                    // lo agregamos si es de la zona que estamos buscando y no esta ocupado
                 }
             }
 
@@ -269,13 +293,13 @@ namespace Ordinario.Boletos
                 .OrderBy(r => r.Id)
                 .ToList();
 
-            // Primero vencen todas...
+            // Primero vencen todas
             foreach (Reserva r in vencidas)
             {
                 r.Vencer();
             }
 
-            // ...y después se atienden las colas afectadas.
+            // y después se atienden las colas afectadas.
             foreach (Reserva r in vencidas)
             {
                 Sesion? sesion = BuscarSesion(r.Solicitud.IdSesion);
