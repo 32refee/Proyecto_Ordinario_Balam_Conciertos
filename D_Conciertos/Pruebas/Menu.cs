@@ -2,9 +2,9 @@
 
 public class Menu
 {
-    private readonly MotorVentas _motor;
+    private readonly Motor _motor;
 
-    public Menu(MotorVentas motor)
+    public Menu(Motor motor)
     {
         _motor = motor;
     }
@@ -15,13 +15,15 @@ public class Menu
         while (!salir)
         {
             Console.WriteLine();
-            Console.WriteLine("=== BOLETOS  ===");
+            Console.WriteLine($"=== BOLETOS | Minuto {_motor.Reloj} ===");
             Console.WriteLine("1. Ver sesiones");
             Console.WriteLine("2. Consultar disponibilidad");
-            Console.WriteLine("3. Vender boletos");
-            Console.WriteLine("4. Cancelar venta");
-            Console.WriteLine("5. Historial");
-            Console.WriteLine("6. Comprobante por folio");
+            Console.WriteLine("3. Solicitar reserva");
+            Console.WriteLine("4. Confirmar reserva");
+            Console.WriteLine("5. Cancelar reserva");
+            Console.WriteLine("6. Avanzar reloj");
+            Console.WriteLine("7. Historial");
+            Console.WriteLine("8. Comprobante por folio");
             Console.WriteLine("0. Salir");
             Console.Write("Opción: ");
 
@@ -29,10 +31,12 @@ public class Menu
             {
                 case "1": MostrarSesiones(); break;
                 case "2": ConsultarDisponibilidad(); break;
-                case "3": Vender(); break;
-                case "4": Cancelar(); break;
-                case "5": MostrarHistorial(); break;
-                case "6": MostrarComprobante(); break;
+                case "3": Solicitar(); break;
+                case "4": Confirmar(); break;
+                case "5": Cancelar(); break;
+                case "6": AvanzarReloj(); break;
+                case "7": MostrarHistorial(); break;
+                case "8": MostrarComprobante(); break;
                 case "0": salir = true; Console.WriteLine("Hasta luego."); break;
                 default: Console.WriteLine("Entrada inválida. Elige una opción del menú."); break;
             }
@@ -41,7 +45,7 @@ public class Menu
 
     private void MostrarSesiones()
     {
-        foreach (var s in _motor.Catalogo)
+        foreach (var s in _motor.Sesiones)
         {
             var zonas = s.Lugares.Select(l => l.Zona).Distinct();
             Console.WriteLine($"{s.Id} | {s.Titulo} | {s.Recinto} | {s.Horario:dd/MM/yyyy HH:mm} | Zonas: {string.Join(", ", zonas)}");
@@ -55,12 +59,19 @@ public class Menu
         string? zona = PedirZona(sesion);
         if (zona == null) return;
 
-        var libres = _motor.ObtenerDisponibles(sesion.Id, zona);
-        string codigos = libres.Count > 0 ? string.Join(", ", libres.Select(l => l.Codigo)) : "ninguno";
-        Console.WriteLine($"Quedan {libres.Count} lugares en {zona}: {codigos}");
+        try
+        {
+            var libres = _motor.ConsultarDisponibles(sesion.Id, zona);
+            string codigos = libres.Count > 0 ? string.Join(", ", libres.Select(l => l.Codigo)) : "ninguno";
+            Console.WriteLine($"Quedan {libres.Count} lugares en {zona}: {codigos}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
     }
 
-    private void Vender()
+    private void Solicitar()
     {
         var sesion = PedirSesion();
         if (sesion == null) return;
@@ -83,28 +94,55 @@ public class Menu
 
         try
         {
-            var venta = _motor.Vender(sesion.Id, cliente, zona, cantidad);
-            Console.WriteLine("Venta confirmada.");
-            Console.WriteLine(_motor.ObtenerComprobante(venta.Folio));
+            var reserva = _motor.Solicitar(sesion.Id, cliente, zona, cantidad);
+            if (reserva.Estado == EstadoReserva.EnEspera)
+            {
+                Console.WriteLine($"Reserva {reserva.Id} en espera.");
+            }
+            else
+            {
+                string codigos = string.Join(", ", reserva.Lugares.Select(l => l.Codigo));
+                Console.WriteLine($"Reserva {reserva.Id} pendiente hasta el minuto {reserva.VencimientoMinuto}. Lugares: {codigos} | ${reserva.Importe:0.##} MXN");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Venta rechazada: {ex.Message}");
+            Console.WriteLine($"Solicitud rechazada: {ex.Message}");
         }
     }
 
-    private void Cancelar()
+    private void Confirmar()
     {
-        if (!int.TryParse(Pedir("Folio a cancelar: "), out int folio))
+        if (!int.TryParse(Pedir("ID de reserva a confirmar: "), out int id))
         {
-            Console.WriteLine("Folio inválido.");
+            Console.WriteLine("ID inválido.");
             return;
         }
 
         try
         {
-            _motor.Cancelar(folio);
-            Console.WriteLine($"Venta {folio} cancelada y lugares liberados.");
+            var venta = _motor.Confirmar(id);
+            Console.WriteLine($"Reserva {id} confirmada. Folio {venta.Folio}.");
+            Console.WriteLine(_motor.ObtenerComprobante(venta.Folio));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"No se pudo confirmar: {ex.Message}");
+        }
+    }
+
+    private void Cancelar()
+    {
+        if (!int.TryParse(Pedir("ID de reserva a cancelar: "), out int id))
+        {
+            Console.WriteLine("ID inválido.");
+            return;
+        }
+
+        try
+        {
+            _motor.Cancelar(id);
+            Console.WriteLine($"Reserva {id} cancelada y lugares liberados.");
         }
         catch (Exception ex)
         {
@@ -112,19 +150,38 @@ public class Menu
         }
     }
 
-    private void MostrarHistorial()
+    private void AvanzarReloj()
     {
-        var historial = _motor.Historial().OrderBy(v => v.Folio).ToList();
-        if (historial.Count == 0)
+        if (!int.TryParse(Pedir("Minutos a avanzar: "), out int minutos) || minutos <= 0)
         {
-            Console.WriteLine("Sin ventas registradas.");
+            Console.WriteLine("Los minutos deben ser un entero positivo.");
             return;
         }
 
-        foreach (var v in historial)
+        try
         {
-            string codigos = string.Join(", ", v.Lugares.Select(l => l.Codigo));
-            Console.WriteLine($"Folio {v.Folio} | {v.Estado} | {v.Cliente} | {v.Sesion.Id} | {v.Zona} | {codigos} | ${v.Total:0.##} MXN");
+            _motor.AvanzarReloj(minutos);
+            Console.WriteLine($"Reloj en el minuto {_motor.Reloj}.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    private void MostrarHistorial()
+    {
+        var historial = _motor.Historial();
+        if (historial.Count == 0)
+        {
+            Console.WriteLine("Sin reservas registradas.");
+            return;
+        }
+
+        foreach (var r in historial)
+        {
+            string folio = r.Folio.HasValue ? r.Folio.Value.ToString() : "-";
+            Console.WriteLine($"Reserva {r.Id} | {r.Estado} | Folio {folio} | {r.Solicitud.Cliente} | {r.Solicitud.IdSesion} | {r.Solicitud.Zona} | x{r.Solicitud.Cantidad}");
         }
     }
 
@@ -154,15 +211,19 @@ public class Menu
 
     private Sesion? PedirSesion()
     {
-        var sesion = Catalogo.BuscarSesion(_motor.Catalogo, Pedir("ID de sesión (ej. CON-01): "));
+        string id = Pedir("ID de sesión (ej. CON-01): ");
+        var sesion = _motor.Sesiones.FirstOrDefault(s =>
+            string.Equals(s.Id.Trim(), id, StringComparison.OrdinalIgnoreCase));
         if (sesion == null) Console.WriteLine("Sesión no encontrada.");
         return sesion;
     }
 
     private static string? PedirZona(Sesion sesion)
     {
-        string zonasDisponibles = string.Join(" / ", sesion.Lugares.Select(l => l.Zona).Distinct());
-        string? zona = Catalogo.BuscarZona(sesion, Pedir($"Zona ({zonasDisponibles}): "));
+        var zonas = sesion.Lugares.Select(l => l.Zona).Distinct().ToList();
+        string entrada = Pedir($"Zona ({string.Join(" / ", zonas)}): ");
+        string? zona = zonas.FirstOrDefault(z =>
+            string.Equals(z.Trim(), entrada, StringComparison.OrdinalIgnoreCase));
         if (zona == null) Console.WriteLine("Zona no encontrada.");
         return zona;
     }
