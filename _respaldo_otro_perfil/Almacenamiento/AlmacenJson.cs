@@ -14,7 +14,7 @@ public class AlmacenJson
 
     public AlmacenJson(string rutaArchivo)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(rutaArchivo);
+        ArgumentException.ThrowIfNullOrWhiteSpace(rutaArchivo);// Validar que la ruta no sea nula o vacía
         _rutaArchivo = rutaArchivo;
     }
 
@@ -28,7 +28,7 @@ public class AlmacenJson
             return new EstadoSistemaDto { Perfil = perfilEsperado };
         }
 
-        EstadoSistemaDto? estado;
+        EstadoSistemaDto? estado;// alamcenar
         try
         {
             string json = File.ReadAllText(_rutaArchivo);
