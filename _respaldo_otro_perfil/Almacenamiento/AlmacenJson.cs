@@ -22,7 +22,8 @@ public class AlmacenJson
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(perfilEsperado);
 
-        // si no existe el archivo empezamos con un estado vacio    
+        // Si no existe el archivo, empezamos con un estado vacío
+        if (!File.Exists(_rutaArchivo))
         {
             return new EstadoSistemaDto { Perfil = perfilEsperado };
         }
@@ -35,19 +36,19 @@ public class AlmacenJson
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
-            // el archivo no se toca
-            throw new InvalidOperationException("es inválido o no se pudo leer.", ex);
+            // El archivo no se toca si está corrupto o no se puede leer
+            throw new InvalidOperationException("El archivo JSON es inválido o no se pudo leer.", ex);
         }
 
         if (estado == null)
         {
-            throw new InvalidOperationException("el archivo está vacío o es inválido");
+            throw new InvalidOperationException("El archivo está vacío o es inválido.");
         }
 
         if (!string.Equals(estado.Perfil, perfilEsperado, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException(
-                $"el archivo pertenece al perfil '{estado.Perfil}' no a '{perfilEsperado}'.");
+                $"El archivo pertenece al perfil '{estado.Perfil}', no a '{perfilEsperado}'.");
         }
 
         estado.Reservas ??= new();
@@ -67,20 +68,17 @@ public class AlmacenJson
             Directory.CreateDirectory(directorio);
         }
 
-        string rutaTemporal = $"{rutaCompleta}.{Guid.NewGuid():}";
+        string rutaTemporal = $"{rutaCompleta}.{Guid.NewGuid():N}.tmp";
 
-        else;
+        try
         {
             string json = JsonSerializer.Serialize(estado, Opciones);
             File.WriteAllText(rutaTemporal, json);
             File.Move(rutaTemporal, rutaCompleta, overwrite: true);
         }
-        if (File.Exists(rutaTemporal))
+        finally
         {
-            File.Delete(rutaTemporal);
-        }
-        {
-            // 67
+            // Si File.Move falló antes de mover el temporal, se limpia aquí
             if (File.Exists(rutaTemporal))
             {
                 File.Delete(rutaTemporal);
@@ -88,7 +86,7 @@ public class AlmacenJson
         }
     }
 
-        public class EstadoSistemaDto
+    public class EstadoSistemaDto
     {
         public string Perfil { get; set; } = "";
         public int MinutoActual { get; set; } = 0;
@@ -97,7 +95,6 @@ public class AlmacenJson
         public List<ReservaDto> Reservas { get; set; } = new();
         public Dictionary<string, List<int>> ColasEspera { get; set; } = new();
     }
-    
 
     public class ReservaDto
     {
@@ -112,9 +109,4 @@ public class AlmacenJson
         public int? MinutoVencimiento { get; set; }
         public int? Folio { get; set; }
     }
-    
-
-
-
 }
-
