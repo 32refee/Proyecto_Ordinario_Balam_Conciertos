@@ -1,13 +1,16 @@
 using Ordinario.Boletos;
 
-var motor = new MotorVentas(
-    Catalogo.Crear(),
+var motor = new Motor(
     new ReglasConcierto(),
     new PrecioConcierto(),
     new AsignadorOrdenRegistro(),
-    new ComprobanteConcierto());
+    new ComprobanteConcierto(),
+    Catalogo.Crear());
 
 new Menu(motor).Ejecutar();
+
+/*
+...
 
 /*
 using Ordinario.Boletos;
